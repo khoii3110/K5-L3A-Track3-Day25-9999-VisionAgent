@@ -90,8 +90,8 @@ Mỗi thành viên **tự** điền mục của mình (vai trò và phần việ
 
 - Vai trò: Core Pipeline Lead
 - Phần đã làm (file / commit): fork repo + mời collaborator, `src/lab25/geometry.py` (`box_errors`, `iou`), `src/lab25/pipeline.py` (`enforce_consistency`), `src/lab25/overlay.py`, `submission/predictions_main.jsonl`, `submission/overlays/`, report mục 4, 7
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Điều đã hiểu được: Hiểu rõ cách kiểm tra hợp lệ của bounding box `norm1000`, tính IoU giữa box dự đoán và gold, ràng buộc nhất quán giữa `decision`/`abstain`/`box_norm1000` trong `enforce_consistency`, và cách vẽ overlay trực quan để đối chiếu gold với prediction (đặc biệt ở ca chữ viết tay).
+- Khó khăn và cách xử lý: Cần hoàn thiện `box_errors` và `iou` sớm để mở khoá cho bước gán nhãn `gold.jsonl` và `probe`; đã tách hàm kiểm tra và xử lý biên toạ độ `[0, 1000]` rõ ràng, đồng thời rà soát overlay trên cả tập `main` và `stress` sau khi chạy model.
 
 ## NguyenVanDang-2A202603371
 
