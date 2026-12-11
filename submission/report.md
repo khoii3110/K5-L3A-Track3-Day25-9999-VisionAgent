@@ -31,24 +31,24 @@ Ngoài ra, nhóm cũng đã chạy thử nghiệm kỹ thuật trên bộ ảnh 
 
 ## 2. Convention Probe
 
-Phép hiệu chuẩn kỹ thuật gọi endpoint thật trên ba ảnh hình học tự tạo trong `outputs/coordinate_calibration/`. Mỗi box thô được quy đổi theo tổ hợp của ba thang đo và hai thứ tự trục. Bảng sau xếp các giả thuyết theo mean IoU giảm dần.
+Phép probe chính thức gọi endpoint thật `Qwen/Qwen3-VL-4B-Instruct` trên ba ảnh BYOD trong `submission/images/probe/` (`probe_damage`, `probe_invoice`, `probe_pod`), kết quả lưu tại `submission/convention_probe.json`. Mỗi box thô được quy đổi theo 6 tổ hợp thang đo × thứ tự trục để chọn giả thuyết có mean IoU cao nhất.
 
 | Thang đo | Thứ tự trục | Mean IoU |
 |---|---|---:|
-| `norm1000` | `xyxy` | **0,9288** |
-| `norm1000` | `yxyx` | 0,1054 |
-| `absolute_pixels` | `xyxy` | 0,0116 |
-| `absolute_pixels` | `yxyx` | 0,0042 |
+| `norm1000` | `xyxy` | **0,4220** |
+| `norm1000` | `yxyx` | 0,1575 |
+| `absolute_pixels` | `yxyx` | 0,0916 |
+| `absolute_pixels` | `xyxy` | 0,0875 |
 | `relative01` | `xyxy` | 0,0000 |
 | `relative01` | `yxyx` | 0,0000 |
 
-| Ảnh kỹ thuật | Box thô | Gold `xyxy` trên thang 0–1000 | IoU | `trace_id` |
+| Ảnh probe BYOD | Box thô (`raw_box`) | Gold `xyxy` (0–1000) | IoU | `trace_id` |
 |---|---|---|---:|---|
-| `coordinate_blue` | `[145, 412, 441, 832]` | `[154.2, 424.1, 438.5, 831.8]` | 0,9323 | `5c0964d354fb429f` |
-| `coordinate_green` | `[410, 590, 828, 867]` | `[416.7, 605.0, 829.9, 866.2]` | 0,9239 | `c1f05fb04ed04275` |
-| `coordinate_orange` | `[534, 123, 935, 409]` | `[546.9, 130.7, 938.8, 408.1]` | 0,9302 | `c12f8c7d959c4d9d` |
+| `probe_damage` | `[437.0, 283.0, 739.0, 546.0]` | `[490, 260, 750, 560]` | 0,7123 | `d42578a45bf446c7` |
+| `probe_invoice` | `[555.0, 555.0, 799.0, 590.0]` | `[550, 550, 810, 685]` | 0,2433 | `e859498ffaa64718` |
+| `probe_pod` | `[152.0, 117.0, 870.0, 885.0]` | `[210, 450, 790, 745]` | 0,3103 | `82c61e4cf5fb4c78` |
 
-Giả thuyết đứng đầu cho IoU trên 0,92 ở cả ba ảnh. Converter đang khai báo `norm1000 / xyxy` theo phép đo này. Khi có ba ảnh probe BYOD, nhóm chạy lại phép đo và đối chiếu khai báo với `submission/convention_probe.json`.
+Giả thuyết `norm1000 / xyxy` đứng đầu với mean IoU **0,4220** (cao hơn hẳn `norm1000 / yxyx` là 0,1575 và các giả thuyết còn lại), khớp hoàn toàn với khai báo `INFERRED_SCALE = "norm1000"`, `INFERRED_ORDER = "xyxy"` trong `submission/converter.py` (cũng như phép hiệu chuẩn kỹ thuật trước đó đạt mIoU 0,9288 trên `outputs/coordinate_calibration/`). Trên ảnh `probe_damage`, model khoanh sát vùng hư hại (IoU 0,7123); trên `probe_invoice` model khoanh gọn dòng `TOTAL: $240.00` (IoU 0,2433 do gold box bao thêm con dấu `PAID`), còn trên `probe_pod` model khoanh gần toàn bộ tờ phiếu thay vì riêng khung chữ ký/dấu `DELIVERED` (IoU 0,3103).
 
 ## 3. Token-Budget Sweep
 
