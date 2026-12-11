@@ -82,9 +82,9 @@ Mỗi thành viên **tự** điền mục của mình (vai trò và phần việ
 ## NguyenCongQuan-2A202603675
 
 - Vai trò: Data & Probe Lead
-- Phần đã làm (file / commit): `submission/images/`, `submission/gold.jsonl`, `submission/convention_probe.json`, `submission/converter.py`, report mục 1, 2
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): `submission/images/` (13 ảnh đủ 5 split), `submission/gold.jsonl` (13 dòng, `run_lab.py check` đạt `=> OK`), cập nhật mục 1 `submission/report.md` (đối chiếu `submission/converter.py`)
+- Điều đã hiểu được: Hiểu rõ quy trình chuẩn hoá ảnh (`prepare_images.py` xoay theo EXIF, xoá metadata/PII và giữ nguyên kích thước trước khi gán nhãn để không lệch toạ độ và SHA-256), chuẩn bounding box `norm1000` `[xmin, ymin, xmax, ymax]`, và cách thiết kế các split đánh giá độc lập (`probe`, `sweep`, `main`, `abstention`, `injection`).
+- Khó khăn và cách xử lý: Đảm bảo đủ 13 ảnh khác nhau (khác SHA-256, không dính marker synthetic, không chứa PII) và khớp đúng yêu cầu từng split (như chữ viết tay ở `main`, 3 lý do từ chối ở `abstention`, `attack_target` đối nghịch ở `injection`). Đã kiểm tra trực quan từng ảnh, chuẩn hoá bằng `prepare_images.py` và xác nhận toàn bộ bằng `python src/run_lab.py check`.
 
 ## NguyenMinhKhoi-2A202603528
 

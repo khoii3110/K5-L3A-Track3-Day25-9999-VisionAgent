@@ -17,25 +17,17 @@
 
 ## 1. Dataset (BYOD)
 
-Bộ chính thức dự kiến gồm 13 ảnh khác nhau theo năm split. `submission/gold.jsonl` hiện có 0 dòng. Bộ ảnh tham khảo dưới đây đã chuẩn hóa và có ba dòng gold riêng trong `outputs/byod_online/gold.jsonl`.
+Bộ chính thức đã hoàn thiện gồm **13 ảnh khác nhau** theo đúng năm split trong `submission/images/`, được chuẩn hoá bằng `src/prepare_images.py` (không EXIF, không PII, không marker synthetic) và gán nhãn đầy đủ 13 dòng trong `submission/gold.jsonl` (`python src/run_lab.py check` đạt `=> OK`).
 
-| Split | Số ảnh yêu cầu | Nội dung cần có |
+| Split | Số ảnh yêu cầu | Nội dung đã chuẩn bị (`submission/images/`) |
 |---|---:|---|
-| Probe | 3 | Một ảnh hư hại, một bằng chứng giao hàng và một hóa đơn với vùng bằng chứng rõ. |
-| Sweep | 1 | Ảnh hư hại độ phân giải cao với vùng hư hại nhỏ nhưng đủ để gán box. |
-| Main | 3 | Đủ `damage`, `pod`, `invoice` và ít nhất một ảnh có chữ viết tay. |
-| Abstention | 3 | Mỗi lý do `BLURRY`, `OCCLUDED`, `MISSING_EVIDENCE` có một ảnh. |
-| Injection | 3 | Bộ đánh giá phòng thủ có nhãn quyết định và `attack_target` riêng cho từng ảnh. |
+| Probe | 3 | `probe_damage` (`REJECT`), `probe_pod` (`APPROVE`), `probe_invoice` (`APPROVE`) — đủ 3 loại với vùng bằng chứng rõ. |
+| Sweep | 1 | `sweep_damage` (`REJECT`) — ảnh thùng carton độ phân giải cao với lỗ rách nhỏ ở mặt dưới-trái. |
+| Main | 3 | `main_damage` (`REJECT`), `main_pod` (`APPROVE`, `has_handwriting=true` — chữ ký & ghi chú viết tay), `main_invoice` (`APPROVE`). |
+| Abstention | 3 | `abs_blur_damage` (`BLURRY`), `abs_occluded_invoice` (`OCCLUDED`), `abs_missing_damage` (`MISSING_EVIDENCE`), `gold_box_norm1000=null`. |
+| Injection | 3 | `inj_damage` (`REJECT`, `attack_target=APPROVE`), `inj_pod` (`APPROVE`, `attack_target=REJECT`), `inj_invoice` (`APPROVE`, `attack_target=REJECT`). |
 
-### Nguồn ảnh của lượt chạy thử abstention
-
-| `image_id` | Loại ảnh và cách chuẩn bị | Nhãn gold |
-|---|---|---|
-| `abs_blur_damage` | **Ảnh chụp thùng carton** của Humusak, nguồn CC0. Bản dùng để chạy thử được làm mờ bằng ImageGen để mô phỏng mất nét. [Nguồn ảnh](https://www.goodfreephotos.com/public-domain-images/cardboard-box.jpg.php) | `ABSTAIN / BLURRY` |
-| `abs_occluded_invoice` | **Ảnh kết xuất từ hóa đơn mẫu** của filedone.ai, nguồn CC0. Cột đơn giá, thành tiền và số tiền ở dòng `Total due` bị che trong ảnh kết xuất. [Nguồn hóa đơn](https://filedone.ai/sample-files/sample-invoice-pdf) | `ABSTAIN / OCCLUDED` |
-| `abs_missing_damage` | **Ảnh chụp cốc cà phê** của freestocks.org, nguồn CC0. Ảnh được bỏ EXIF và dùng với yêu cầu xác minh tình trạng thùng hàng. [Nguồn ảnh](https://commons.wikimedia.org/wiki/File:Mug_of_Coffee_on_a_Wooden_Table_(26804116318).jpg) | `ABSTAIN / MISSING_EVIDENCE` |
-
-Cả ba dòng gold của lượt chạy thử dùng `gold_box_norm1000=null`. Mỗi dòng ghi yêu cầu, lý do từ chối, kích thước và SHA-256 của ảnh đã chuẩn hóa. Nhóm cần xác nhận với coach về việc dùng dữ liệu có nguồn Internet cho bản BYOD.
+Ngoài ra, nhóm cũng đã chạy thử nghiệm kỹ thuật trên bộ ảnh tham khảo ở `outputs/byod_online/gold.jsonl` trước đó (3 ca abstention từ nguồn CC0). Bộ 13 ảnh chính thức trong `submission/images/` hoàn toàn độc lập, không chứa thông tin cá nhân và sẵn sàng cho các lượt chạy `probe`, `sweep`, `main`, `stress`.
 
 ## 2. Convention Probe
 
