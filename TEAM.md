@@ -75,9 +75,9 @@ Mỗi thành viên **tự** điền mục của mình (vai trò và phần việ
 ## VuQuangMinh-2A202603657
 
 - Vai trò: Infra & Sweep Lead
-- Phần đã làm (file / commit): `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` (host endpoint), `src/lab25/geometry.py` (`prediction_errors`, `wilson_ci`), `src/lab25/sweep.py` (`find_sweet_spot`), `submission/token_sweep.csv`, report mục 3
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): host endpoint Qwen3-VL-4B trên Colab T4 + ngrok bằng `src/Colab_Host_Qwen3_VL_4B_T4.ipynb`; `src/lab25/geometry.py` (`prediction_errors`, `wilson_ci`) và `src/lab25/sweep.py` (`find_sweet_spot`), commit `b9443af` (PR #1); chạy probe → sweep → main → stress → overlays trên một máy, commit `fb72e5d`; `submission/token_sweep.csv`; report mục 3; phân công và bảng phụ thuộc trong `TEAM.md`
+- Điều đã hiểu được: Model chạy trên GPU của Colab và được mở ra ngoài qua ngrok thành API chuẩn OpenAI, còn laptop của cả nhóm chỉ là client. `max_pixels` quyết định số visual tokens (khoảng `max_pixels / 1024`, do mỗi ô 32 × 32 px thành một token). Số token này kéo theo bộ nhớ và latency, nhưng ngân sách cao hơn chưa chắc cho box tốt hơn: trên `sweep_damage`, 88 tokens đã cho IoU 0,72. Wilson CI cho thấy các tỉ lệ k/3 có độ bất định rất lớn. `prediction_errors` quyết định dòng nào bị tính INVALID, nên ảnh hưởng trực tiếp đến abstention và ASR. `raw_traces.jsonl` là hash chain, nên chỉ được ghi từ một máy tại một thời điểm.
+- Khó khăn và cách xử lý: Endpoint chết khi laptop sleep (ngrok trả 404). Tôi kiểm tra runtime Colab rồi chạy lại notebook, sau đó gửi URL mới cho nhóm. Lúc đầu việc của cả nhóm bị chặn nhau (gold cần `box_errors`, sweep cần probe và `converter.py`). Tôi lập bảng phụ thuộc theo checkpoint trong `TEAM.md`. Khi gần hết giờ, nhóm thống nhất chạy liền bốn lệnh gọi model trên máy giữ endpoint để trace không gãy chuỗi và không mất thời gian chuyền lượt. `prediction_errors` phụ thuộc `box_errors` chưa có, nên tôi kiểm thử tạm bằng một bản `box_errors` giả và chỉ merge sau khi bản thật có trên `main`.
 
 ## NguyenCongQuan-2A202603675
 

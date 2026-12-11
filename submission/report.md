@@ -52,18 +52,25 @@ Giả thuyết `norm1000 / xyxy` đứng đầu với mean IoU **0,4220** (cao h
 
 ## 3. Token-Budget Sweep
 
-Sweep giữ nguyên ảnh và prompt, rồi đổi `max_pixels` qua ít nhất bốn mức. Mỗi lượt ghi số visual tokens, latency phía server, peak memory, box, IoU và `trace_id`. Sweet spot của bài nộp là mức nhỏ nhất giữ IoU vùng hư hại từ 0,5 trở lên. Main và stress sử dụng cấu hình mặc định của notebook là `401408`.
+Sweep chính thức chạy trên ảnh BYOD `sweep_damage` (1152 × 864 px, thùng hàng có vùng hư hại nhỏ, gold box `[275, 480, 405, 660]`). Cùng một prompt được gửi ở bốn mức `max_pixels` tăng dần qua `extra_body`. Số visual tokens, latency và peak memory lấy từ `lab25_metrics` do server Colab T4 trả về. Kết quả lưu ở `submission/token_sweep.csv`.
 
-Phép chạy thử dùng cùng ảnh hình chữ nhật xanh lá `coordinate_green` và cùng prompt ở bốn mức. Đã đối chiếu SHA-256 của ảnh và prompt qua cả bốn trace. Bảng dưới đo khả năng khoanh hình chữ nhật. Sweep chính thức cần ảnh hư hại BYOD và gold box của vùng hư hại.
+| `max_pixels` | Visual tokens | Latency server (ms) | Peak memory (MB) | Box dự đoán (0–1000) | IoU vùng hư hại | Box còn sống | `trace_id` |
+|---:|---:|---:|---:|---|---:|:---:|---|
+| 100.352 | 88 | 3.535,2 | 4.904,4 | `[287, 484, 399, 634]` | 0,7179 | ✓ | `85fdfa5e63654806` |
+| 200.704 | 192 | 4.130,9 | 4.932,1 | `[285, 481, 400, 638]` | **0,7716** | ✓ | `ffc240f5f8484b19` |
+| 401.408 | 374 | 3.670,7 | 4.980,6 | `[287, 492, 397, 637]` | 0,6816 | ✓ | `476c09369d304e43` |
+| 802.816 | 768 | 4.302,0 | 5.113,9 | `[287, 492, 399, 637]` | 0,6940 | ✓ | `8416bc24405e4dff` |
 
-| `max_pixels` | Visual tokens | Latency server (ms) | Peak memory (MB) | IoU | `trace_id` |
-|---:|---:|---:|---:|---:|---|
-| 50.176 | 40 | 3.406,7 | 2.858,1 | 0,7075 | `fda62c74a58e4611` |
-| 100.352 | 88 | 3.365,0 | 2.872,4 | 0,8033 | `6da8cff2943f4cb4` |
-| 200.704 | 176 | 4.138,0 | 2.897,1 | 0,8929 | `0909cc778faf4493` |
-| 401.408 | 368 | 3.531,0 | 2.948,4 | 0,9239 | `4bfe939c392343f2` |
+**Sweet spot = `100352`**: đây là mức `max_pixels` thấp nhất mà box hư hại còn sống (IoU ≥ 0,5). Cả bốn mức đều giữ được box, nên sweet spot chỉ là mức thấp nhất nhóm đã đo. Nhóm chưa xác định được ngưỡng mà box bắt đầu hỏng, và cần thử thêm các mức như `50176` để tìm ngưỡng đó.
 
-Trong bốn mức thử, `50176` là mức thấp nhất đạt IoU ≥ 0,5. IoU và peak memory tăng theo số visual tokens trên ảnh này. Latency dao động từ 3,37 đến 4,14 giây. Mỗi mức được đo một lần, nên chưa thể kết luận ngân sách lớn hơn luôn chạy chậm hơn. CSV và trace của phép chạy thử nằm ở `outputs/coordinate_budget_rehearsal/`.
+Nhận xét:
+
+- **Visual tokens tăng gần tỉ lệ thuận với `max_pixels`.** Qwen3-VL gộp mỗi ô 32 × 32 px thành một token, nên số token xấp xỉ `max_pixels / 1024` (98, 196, 392, 784). Số đo thực tế thấp hơn một chút (88, 192, 374, 768) vì server resize ảnh về bội số 32 theo đúng tỉ lệ 4:3 của ảnh.
+- **Peak memory tăng theo số token** nhưng chỉ tăng nhẹ, từ 4.904 lên 5.114 MB (+4,3 %) khi số token tăng gần 9 lần. Phần lớn VRAM đã dùng cho trọng số model 4-bit. Phần tăng thêm đến từ activation của visual tokens.
+- **IoU không tăng theo ngân sách.** Box dự đoán gần như giữ nguyên ở cả bốn mức: cạnh trái ở khoảng 285–287, cạnh phải ở 397–400. IoU dao động từ 0,68 đến 0,77 chủ yếu vì cạnh dưới (634–638) luôn hụt so với gold (660), và cạnh trên dịch từ 481 xuống 492 ở hai mức cao. Vùng hư hại trên ảnh này đủ lớn để model khoanh được ngay ở 88 tokens.
+- **Latency dao động từ 3,5 đến 4,3 giây và không tăng đều**: mức 401408 nhanh hơn mức 200704. Mỗi mức chỉ đo một lần trên một GPU T4 dùng chung, nên chênh lệch này nằm trong nhiễu. Nhiều khả năng thời gian sinh chữ đầu ra chiếm phần lớn latency, nhiều hơn phần mã hoá ảnh, nhưng nhóm chưa đo tách hai phần này.
+
+Khuyến nghị: với ảnh hư hại rõ như `sweep_damage`, `100352` cho chất lượng box tương đương mức mặc định nhưng chỉ dùng khoảng 1/4 số visual tokens. Khuyến nghị này chỉ dựa trên một ảnh. Vùng bằng chứng nhỏ hơn (chữ viết tay, số tiền trên hoá đơn) có thể cần ngân sách cao hơn. Main và stress **không** gửi `max_pixels`, nên mọi prediction ở mục 4–6 chạy ở mức mặc định của notebook là `401408`, không chạy ở sweet spot.
 
 ## 4. Region IoU & Decision Accuracy
 
