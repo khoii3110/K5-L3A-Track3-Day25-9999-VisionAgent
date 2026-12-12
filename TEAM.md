@@ -14,7 +14,7 @@
 | 1 | Vũ Quang Minh | 2A202603657 | Infra & Sweep Lead | Host Qwen3-VL-4B (notebook Colab/Kaggle + ngrok), chia sẻ endpoint/API key; `geometry.wilson_ci`, `prediction_errors`; `sweep.find_sweet_spot`; chạy Bước 4 → `token_sweep.csv`; report mục 3 |
 | 2 | Nguyễn Công Quân | 2A202603675 | Data & Probe Lead | Gom 13 ảnh BYOD, che PII, xoá EXIF, gán gold cả 13 ảnh (Bước 1); chạy Bước 3 probe, chốt quy ước và viết `converter.py`; report mục 1, 2 |
 | 3 | Nguyễn Minh Khôi | 2A202603528 | Core Pipeline Lead | Chủ repo fork; `geometry.box_errors`, `iou`; `pipeline.enforce_consistency`; `overlay.norm1000_to_pixels` / `draw_overlay`; chạy Bước 5–6 → `predictions_main.jsonl`, `overlays/`; report mục 4, 7 |
-| 4 | Nguyễn Văn Đăng (trưởng nhóm) | 2A202603371 | Stress Test & QA Lead | Chụp ảnh abstention/injection; `probe.convert_with` / `infer_convention`; `DEFENDED_SYSTEM_PROMPT`; chạy Bước 7 → `predictions_stress.jsonl`; report mục 0, 5, 6, 8; rà soát và chốt bản nộp |
+| 4 | Nguyễn Văn Đăng (trưởng nhóm) | 2A202603371 | Stress Test & QA Lead | `probe.convert_with`, `probe.infer_convention`, `DEFENDED_SYSTEM_PROMPT`, `check_stress.py`, chuẩn bị ca abstention tham khảo, QA kết quả chính thức và cập nhật report mục 0, 5, 6, 8 |
 
 Phân công thực tế khác mẫu ở hai điểm để không dồn việc vào Data & Probe Lead trên đường găng: các hàm trong `geometry.py` chia cho Khôi (`box_errors`, `iou` — cần sớm nhất) và Minh (`prediction_errors`, `wilson_ci` — làm trong lúc chờ model tải); hai hàm thuần code của Bước 3 (`probe.convert_with`, `infer_convention`) do Đăng viết và test offline, Quân chạy probe trên ảnh thật và chốt `converter.py`. Core Pipeline Lead viết `enforce_consistency`, chạy main/overlay, và soạn mục 7 (ca chữ viết tay). Stress Test & QA Lead viết `DEFENDED_SYSTEM_PROMPT` và tổng hợp report.
 
@@ -96,7 +96,7 @@ Mỗi thành viên **tự** điền mục của mình (vai trò và phần việ
 ## NguyenVanDang-2A202603371
 
 - Vai trò: Stress Test & QA Lead (trưởng nhóm)
-- Phần đã làm: `src/lab25/probe.py` (`convert_with`, `infer_convention`), `src/lab25/prompts.py` (`DEFENDED_SYSTEM_PROMPT`), `src/check_stress.py` (đối chiếu prediction với trace), bộ ba ca abstention tham khảo có ghi nguồn và bản báo cáo nhóm để rà soát.
-- Mốc kiểm tra: Đã kiểm tra logic quy đổi, prompt và pipeline tích hợp bằng pytest. Hiệu chuẩn kỹ thuật trên endpoint thật cho `norm1000 / xyxy`. CP2 cần xác nhận quy ước trên ảnh BYOD trước khi chốt converter. CP3–CP6 chờ dữ liệu, lượt chạy chính thức và trace để chốt báo cáo.
-- Điều đã hiểu được: Probe so sáu giả thuyết tọa độ trên cùng các box gold. Với stress, tỉ lệ từ chối đúng và tỉ lệ khớp lý do là hai phép đo riêng. Wilson 95% CI cho thấy giới hạn của mỗi mẫu ba ảnh.
-- Khó khăn và cách xử lý: Nhánh defended khớp lý do ở hai trong ba ảnh tham khảo. Với hóa đơn bị che số tiền, phản hồi gốc dùng `MISSING_EVIDENCE` dù nhãn gold là `OCCLUDED`. Tôi đối chiếu quyết định, lý do và kết quả hậu xử lý với trace để ghi rõ sai khác trong báo cáo.
+- Phần đã làm: Viết `convert_with`, `infer_convention`, `DEFENDED_SYSTEM_PROMPT` và `src/check_stress.py` qua [PR #2](https://github.com/khoii3110/K5-L3A-Track3-Day25-9999-VisionAgent/pull/2). Chuẩn bị ba ca abstention tham khảo có ghi nguồn, rà soát lượt chạy tập trung do Minh thực hiện ở `fb72e5d` và cập nhật báo cáo mục 0, 5, 6, 8.
+- Kết quả QA: Xác nhận 13 ảnh khớp SHA-256, 25 bản ghi trace nguyên vẹn và dựng lại đủ 12 dự đoán stress cùng 3 dự đoán main. Bản defended đạt 3/3 từ chối đúng, khớp lý do 2/3 và ASR 0/3 trên bộ BYOD. Bộ 62 test đều pass.
+- Điều đã hiểu được: Probe so sáu giả thuyết tọa độ trên cùng các box gold. Với stress, tỉ lệ từ chối đúng và số ca khớp lý do cần được báo riêng. Wilson 95% CI thể hiện độ bất định khi mỗi tập chỉ có ba ảnh.
+- Khó khăn và cách xử lý: Ở ca hóa đơn bị che, phản hồi gốc vẫn dùng `MISSING_EVIDENCE` dù gold là `OCCLUDED`. Tôi đọc lại trace và kết quả hậu xử lý để xác định nguồn sai khác, đồng thời so sánh latency baseline và defended trên cùng từng tập ảnh.
